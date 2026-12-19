@@ -1,0 +1,1051 @@
+package io.github.yourfriendy.offscroll.ui.components
+
+import io.github.yourfriendy.offscroll.ui.theme.AppIcons
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import io.github.yourfriendy.offscroll.ui.viewmodel.markStoryViewed
+import androidx.compose.foundation.layout.widthIn
+import io.github.yourfriendy.offscroll.ui.viewmodel.verifyIgAccount
+import io.github.yourfriendy.offscroll.ui.viewmodel.setStoryKind
+import io.github.yourfriendy.offscroll.ui.viewmodel.setStoryInput
+import io.github.yourfriendy.offscroll.ui.viewmodel.setRepostRange
+import io.github.yourfriendy.offscroll.ui.viewmodel.setPersonAlerts
+import io.github.yourfriendy.offscroll.ui.viewmodel.setDownloaderTab
+import io.github.yourfriendy.offscroll.ui.viewmodel.savePerson
+import io.github.yourfriendy.offscroll.ui.viewmodel.saveMediaItem
+import io.github.yourfriendy.offscroll.ui.viewmodel.saveAllReposts
+import io.github.yourfriendy.offscroll.ui.viewmodel.resolveRepostNow
+import io.github.yourfriendy.offscroll.ui.viewmodel.removePerson
+import io.github.yourfriendy.offscroll.ui.viewmodel.openPerson
+import io.github.yourfriendy.offscroll.ui.viewmodel.openIgLogin
+import io.github.yourfriendy.offscroll.ui.viewmodel.openHighlight
+import io.github.yourfriendy.offscroll.ui.viewmodel.onIgLoginClosed
+import io.github.yourfriendy.offscroll.ui.viewmodel.loadHighlights
+import io.github.yourfriendy.offscroll.ui.viewmodel.igSignOut
+import io.github.yourfriendy.offscroll.ui.viewmodel.findStories
+import io.github.yourfriendy.offscroll.ui.viewmodel.findReposts
+import io.github.yourfriendy.offscroll.ui.viewmodel.downloadAllStories
+import io.github.yourfriendy.offscroll.ui.viewmodel.closeDownloader
+import androidx.compose.ui.res.stringResource
+import io.github.yourfriendy.offscroll.ui.theme.Ds
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.AnimatedVisibility
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings
+import android.content.pm.PackageManager
+import android.os.Build
+import android.view.LayoutInflater
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import coil.compose.AsyncImage
+import io.github.yourfriendy.offscroll.R
+import io.github.yourfriendy.offscroll.data.download.InstagramParser
+import io.github.yourfriendy.offscroll.data.download.SavedPerson
+import io.github.yourfriendy.offscroll.ui.model.DownloaderTab
+import io.github.yourfriendy.offscroll.ui.model.StoryItemDownload
+import io.github.yourfriendy.offscroll.ui.model.StoryKind
+import io.github.yourfriendy.offscroll.ui.model.StoryUiState
+import io.github.yourfriendy.offscroll.ui.theme.GlassBorder
+import io.github.yourfriendy.offscroll.ui.theme.Slate950
+import io.github.yourfriendy.offscroll.ui.viewmodel.VideoFeedUiState
+import io.github.yourfriendy.offscroll.ui.viewmodel.VideoFeedViewModel
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import kotlin.math.roundToInt
+
+private val Cyan = Ds.Palette.Cyan
+private val Violet = Ds.Palette.Violet
+private val Pink = Ds.Palette.Pink
+private val Orange = Ds.Palette.Orange
+private val Muted = Ds.Palette.Muted
+
+/**
+ * The downloader as a full page: saved people with one-tap access and new-story alerts, stories and
+ * reposts you can WATCH first (saving is optional), plus the reel and any-link downloaders.
+ */
+@Composable
+fun DownloaderScreen(
+    uiState: VideoFeedUiState,
+    viewModel: VideoFeedViewModel,
+    onBack: () -> Unit,
+    /** Opens the Alerts screen (its own route). Leaving the Downloader for the feed is handled by the navigation host. */
+    onOpenAlerts: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+
+    // Instagram's own sign-in runs on its own screen (a plain web view renders reliably there)
+    val loginLauncher = rememberLauncherForActivityResult(
+        contract = io.github.yourfriendy.offscroll.IgLoginActivity.Contract()
+    ) { viewModel.onIgLoginClosed() }
+    LaunchedEffect(uiState.isIgLoginOpen) {
+        if (uiState.isIgLoginOpen) loginLauncher.launch(viewModel.webUserAgent)
+    }
+    LaunchedEffect(uiState.downloaderTab) {
+        if (uiState.downloaderTab == DownloaderTab.STORIES) viewModel.verifyIgAccount()
+    }
+
+
+    // Notifications ("Saved", progress, story alerts) are asked for here, where they make sense, once per install.
+    val notifyContext = LocalContext.current
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(notifyContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            val prefs = notifyContext.getSharedPreferences("offscroll_prefs", Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("asked_notifications", false)) {
+                prefs.edit().putBoolean("asked_notifications", true).apply()
+                askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize().testTag("downloader_screen")) {
+    AuroraBackground()
+    Column(
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .widthIn(max = Ds.MaxContentWidth)
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack, modifier = Modifier.testTag("downloader_back")) {
+                Icon(AppIcons.ArrowBack, contentDescription = "Back", tint = Color.White)
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.save_watch), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(R.string.stories_reels_and_videos_in_one), color = Muted, fontSize = 12.sp)
+            }
+            val anyAlerts = uiState.people.any { it.alerts }
+            Box(
+                modifier = Modifier
+                    .padding(end = 8.dp)
+                    .size(46.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x1FFFFFFF))
+                    .border(1.dp, GlassBorder, CircleShape)
+                    .clickable { onOpenAlerts() }
+                    .testTag("downloader_alerts_button"),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (anyAlerts) AppIcons.Notifications else AppIcons.NotificationsOff,
+                    contentDescription = "Alerts",
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp)
+                )
+                if (anyAlerts) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(10.dp)
+                            .size(10.dp)
+                            .background(DlCyan, CircleShape)
+                            .border(1.5.dp, Slate950, CircleShape)
+                    )
+                }
+            }
+        }
+
+        // ---- Use cases: named after what you do ----
+        UseCaseTabs(
+            selected = uiState.downloaderTab,
+            icons = mapOf(
+                DownloaderTab.STORIES to AppIcons.Visibility,
+                DownloaderTab.REELS to AppIcons.Movie,
+                DownloaderTab.ANY to AppIcons.Download
+            ),
+            onSelect = { viewModel.setDownloaderTab(it) },
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            AnimatedContent(
+                targetState = uiState.downloaderTab,
+                transitionSpec = {
+                    (fadeIn(tween(200)) +
+                        slideInVertically(tween(240)) { it / 12 }) togetherWith
+                    (fadeOut(tween(140)) +
+                        slideOutVertically(tween(180)) { -it / 16 })
+                },
+                label = "offscroll_downloader_motion"
+            ) { tab ->
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    when (tab) {
+                        DownloaderTab.STORIES -> {
+                            HeroCard(
+                                icon = AppIcons.Visibility,
+                                title = "Watch stories",
+                                subtitle = "See anyone's stories and reposts first. Nobody is told you looked, and you save only what you like.",
+                                accent = listOf(DlPink, DlViolet)
+                            )
+                            PeoplePage(uiState, viewModel, onOpenAlerts = onOpenAlerts)
+                        }
+                        DownloaderTab.REELS -> {
+                            HeroCard(
+                                icon = AppIcons.Movie,
+                                title = "Save a reel",
+                                subtitle = "Paste an Instagram reel link, or share the reel straight to OffScroll.",
+                                accent = listOf(DlOrange, DlPink)
+                            )
+                            StepsRow(listOf("Copy the link", "Paste it here", "Save or play"))
+                            ReelsContent(uiState, viewModel)
+                        }
+                        DownloaderTab.ANY -> {
+                            HeroCard(
+                                icon = AppIcons.Download,
+                                title = "Save any video",
+                                subtitle = "YouTube, TikTok, Facebook, X, Reddit and 1000+ more sites. Pick the quality you want.",
+                                accent = listOf(DlViolet, DlCyan)
+                            )
+                            UniversalContent(viewModel)
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                text = stringResource(R.string.only_save_videos_and_photos_you),
+                color = Color(0xFF64748B),
+                fontSize = 11.sp,
+                lineHeight = 15.sp
+            )
+        }
+    }
+
+    }
+}
+
+// ----------------------------------------------------------------------------------------------
+// People: saved people, stories, reposts
+// ----------------------------------------------------------------------------------------------
+
+@Composable
+private fun PeoplePage(uiState: VideoFeedUiState, viewModel: VideoFeedViewModel, onOpenAlerts: () -> Unit) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val signedIn = uiState.isIgSignedIn
+    var viewer by remember { mutableStateOf<Pair<StoryKind, Int>?>(null) }
+    var pendingAlertFor by remember { mutableStateOf<String?>(null) }
+
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        pendingAlertFor?.let { viewModel.setPersonAlerts(it, true) }
+        pendingAlertFor = null
+        if (!granted) {
+            Feedback.show("Notifications are off for OffScroll, so alerts can't be shown.")
+        }
+    }
+    // Phones often pause background work to save battery; this lets the user exempt OffScroll
+    val power = remember { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
+    var batteryExempt by remember { mutableStateOf(power.isIgnoringBatteryOptimizations(context.packageName)) }
+    val batteryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        batteryExempt = power.isIgnoringBatteryOptimizations(context.packageName)
+    }
+    fun enableAlerts(name: String) {
+        val needsAsk = Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (needsAsk) {
+            pendingAlertFor = name
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.setPersonAlerts(name, true)
+        }
+    }
+
+    Column {
+        if (signedIn) {
+            AccountStrip(
+                account = uiState.igAccount,
+                checking = uiState.isCheckingIgAccount,
+                error = uiState.igAccountError,
+                onSignOut = { viewModel.igSignOut() }
+            )
+        } else {
+            LoginCard(onSignIn = { viewModel.openIgLogin() })
+        }
+
+        // ---- Saved people ----
+        if (uiState.people.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(stringResource(R.string.your_people), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.tap_a_photo_to_watch_their), color = Muted, fontSize = 12.sp)
+            Spacer(modifier = Modifier.height(10.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                items(uiState.people, key = { it.username }) { person ->
+                    PersonStory(person, onClick = { viewModel.openPerson(person.username, autoStories = true) })
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+        val searchShape = RoundedCornerShape(24.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(searchShape)
+                .background(Color(0x12FFFFFF))
+                .border(1.dp, GlassBorder, searchShape)
+                .padding(14.dp)
+        ) {
+        Text(stringResource(R.string.find_someone), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(10.dp))
+        LinkField(
+            value = uiState.storyInput,
+            placeholder = "Username or story link, like @x_user",
+            enabled = uiState.storyState !is StoryUiState.Loading,
+            keyboardType = KeyboardType.Uri,
+            onChange = { viewModel.setStoryInput(it) },
+            onPaste = { clipboard.getText()?.text?.let { viewModel.setStoryInput(it.trim()) } },
+            onGo = {
+                keyboard?.hide()
+                if (signedIn) viewModel.findStories() else viewModel.openIgLogin()
+            },
+            testTag = "stories_input"
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        GradientButton(
+            text = if (signedIn) "Find stories" else "Sign in to continue",
+            icon = if (signedIn) AppIcons.Search else AppIcons.Lock,
+            enabled = !signedIn || uiState.storyInput.isNotBlank(),
+            onClick = {
+                keyboard?.hide()
+                if (signedIn) viewModel.findStories() else viewModel.openIgLogin()
+            }
+        )
+        }
+
+        // ---- Results ----
+        val stories = uiState.storyState
+        val owner = (stories as? StoryUiState.Loaded)?.owner
+        if (stories is StoryUiState.Loaded) {
+            Spacer(modifier = Modifier.height(16.dp))
+            stories.profile?.let {
+                ProfileCard(it, onAvatarClick = { viewModel.openPerson(it.username, autoStories = true) })
+                LaunchedEffect(it.id) { viewModel.loadHighlights(it.id) }
+            }
+            if (uiState.highlights.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(stringResource(R.string.highlights), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.height(8.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    items(uiState.highlights, key = { it.id }) { h ->
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.width(68.dp).clickable { viewModel.openHighlight(h) }
+                        ) {
+                            Avatar(h.coverUrl, 60.dp)
+                            Text(h.title, color = Color(0xFFE2E8F0), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
+                }
+            }
+            if (owner != null && owner != "Highlight") {
+                Spacer(modifier = Modifier.height(10.dp))
+                val saved = uiState.people.firstOrNull { it.username.equals(owner, ignoreCase = true) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Pill(
+                        text = if (saved != null) "Saved" else "Save person",
+                        icon = if (saved != null) AppIcons.Star else AppIcons.StarBorder,
+                        highlighted = saved != null,
+                        onClick = { if (saved != null) viewModel.removePerson(owner) else viewModel.savePerson(owner) }
+                    )
+                    Pill(
+                        text = if (saved?.alerts == true) "Alerts on" else "Alert me",
+                        icon = if (saved?.alerts == true) AppIcons.Notifications else AppIcons.NotificationsOff,
+                        highlighted = saved?.alerts == true,
+                        onClick = { if (saved?.alerts == true) viewModel.setPersonAlerts(owner, false) else enableAlerts(owner) }
+                    )
+                }
+                if (saved?.alerts == true) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onOpenAlerts)
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(AppIcons.Notifications, contentDescription = null, tint = DlCyan, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            "Alerts are on for @$owner. Timer and tests are in Alerts ›",
+                            color = DlCyan, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+        }
+
+        if (stories is StoryUiState.Loaded || uiState.repostsState !is StoryUiState.Idle || uiState.storyKind == StoryKind.REPOSTS) {
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StoryKind.values().forEach { kind ->
+                    Pill(
+                        text = if (kind == StoryKind.REPOSTS) "Reposts (beta)" else kind.label,
+                        highlighted = uiState.storyKind == kind,
+                        onClick = { viewModel.setStoryKind(kind) }
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+        val kind = uiState.storyKind
+        val state = if (kind == StoryKind.STORIES) uiState.storyState else uiState.repostsState
+        ResultsSection(
+            state = state,
+            kind = kind,
+            uiState = uiState,
+            viewModel = viewModel,
+            onOpen = { index -> viewer = kind to index }
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = stringResource(R.string.tap_a_story_to_watch_it),
+            color = Muted, fontSize = 12.sp, lineHeight = 17.sp
+        )
+    }
+
+    viewer?.let { (kind, index) ->
+        MediaViewerDialog(
+            kind = kind,
+            startIndex = index,
+            uiState = uiState,
+            viewModel = viewModel,
+            onClose = { viewer = null }
+        )
+    }
+
+    // The full Instagram-style profile floats above everything on this screen
+    ProfileOverlay(
+        controller = viewModel.profile,
+        savedPeople = uiState.people,
+        onSavePerson = { viewModel.savePerson(it) },
+        onRemovePerson = { viewModel.removePerson(it) },
+        onSetAlerts = { name, on -> viewModel.setPersonAlerts(name, on) },
+        onOpenAlertSettings = {
+            viewModel.profile.close()
+            onOpenAlerts()
+        },
+        onSignIn = { viewModel.openIgLogin() }
+    )
+}
+
+@Composable
+private fun ResultsSection(
+    state: StoryUiState,
+    kind: StoryKind,
+    uiState: VideoFeedUiState,
+    viewModel: VideoFeedViewModel,
+    onOpen: (Int) -> Unit
+) {
+    val retry = { if (kind == StoryKind.STORIES) viewModel.findStories() else viewModel.findReposts() }
+    if (kind == StoryKind.REPOSTS && state !is StoryUiState.Idle) {
+        RepostFilters(uiState, viewModel)
+        Spacer(modifier = Modifier.height(12.dp))
+    }
+    when (state) {
+        is StoryUiState.Idle -> {
+            if (kind == StoryKind.REPOSTS) {
+                OutlineButton(text = "Load reposts", onClick = { viewModel.findReposts() }, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        is StoryUiState.Loading -> GlassCard {
+            FetchingLoader(
+                steps = if (kind == StoryKind.STORIES) {
+                    uiState.storyStage?.let { listOf(it) }
+                        ?: listOf("Contacting Instagram…", "Fetching info…", "Looking for stories…")
+                } else {
+                    listOf("Opening their Reposts tab…", "Fetching info…", "Collecting reposts…", "Reading each reel…", "This can take a minute…")
+                },
+                icon = if (kind == StoryKind.STORIES) AppIcons.Group else AppIcons.Repeat
+            )
+            // Placeholders where the thumbnails will appear
+            PostGridSkeleton(columns = 3, rows = 1, modifier = Modifier.padding(top = 2.dp))
+        }
+        is StoryUiState.NeedsLogin -> {
+            MessageCard(AppIcons.Lock, Orange, state.message)
+            Spacer(modifier = Modifier.height(10.dp))
+            GradientButton(text = "Sign in with Instagram", icon = AppIcons.Lock, onClick = { viewModel.openIgLogin() })
+        }
+        is StoryUiState.Error -> {
+            MessageCard(AppIcons.ErrorOutline, Color(0xFFFB7185), state.message)
+            Spacer(modifier = Modifier.height(10.dp))
+            GradientButton(text = "Try again", icon = AppIcons.Search, onClick = { retry() })
+        }
+        is StoryUiState.Loaded -> {
+            val downloads = uiState.storyDownloads
+            val remaining = state.items.count { downloads[it.id] !is StoryItemDownload.Done }
+            val total = uiState.repostsAll.size
+            Text(
+                text = if (kind == StoryKind.REPOSTS) "${state.items.size} of $total reposts" else "${state.items.size} stories",
+                color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            if (state.items.isEmpty()) {
+                MessageCard(AppIcons.ErrorOutline, Orange, "Nothing in these dates. Clear the dates to see all $total reposts.")
+            } else {
+                if (remaining > 0) {
+                    OutlineButton(
+                        text = "Save all ($remaining)",
+                        onClick = { if (kind == StoryKind.STORIES) viewModel.downloadAllStories() else viewModel.saveAllReposts() },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    MessageCard(AppIcons.CheckCircle, Cyan, "All saved to your phone.")
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                if (kind == StoryKind.REPOSTS) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        state.items.forEachIndexed { index, item ->
+                            RepostCard(item, downloads[item.id], onOpen = { onOpen(index) }, onSave = { viewModel.saveMediaItem(item) })
+                        }
+                    }
+                } else {
+                    MediaGrid(
+                        items = state.items,
+                        downloads = downloads,
+                        onOpen = { index -> onOpen(index) },
+                        onSave = { viewModel.saveMediaItem(it) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ---- dates ----
+
+private fun exactTime(sec: Long): String =
+    if (sec <= 0) "unknown" else SimpleDateFormat("dd MMM yyyy, HH:mm:ss", Locale.getDefault()).format(Date(sec * 1000))
+
+private fun exactClock(sec: Long): String =
+    if (sec <= 0) "" else SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(sec * 1000))
+
+/** "01 Nov 2026 : 14:07:32" */
+private fun dateColonTime(sec: Long): String = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(sec * 1000)) +
+    " : " + SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(sec * 1000))
+
+/** "3 days, 5 hours, 12 min ago" */
+private fun agoExact(sec: Long): String {
+    val diff = (System.currentTimeMillis() / 1000 - sec).coerceAtLeast(0)
+    return "${diff / 86400} days, ${(diff % 86400) / 3600} hours, ${(diff % 3600) / 60} min ago"
+}
+
+@Composable
+private fun RepostNoteText(item: InstagramParser.StoryItem, maxLines: Int) {
+    val note = item.repostNote
+    if (note != null) {
+        Text("\u201C$note\u201D", color = Color.White, fontSize = 13.sp, lineHeight = 17.sp, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(R.string.repost_note), color = Muted, fontSize = 11.sp)
+    } else {
+        Text(stringResource(R.string.no_note_added_with_this_repost), color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun RepostTimeText(item: InstagramParser.StoryItem) {
+    val t = item.repostedAtSec
+    if (t != null) {
+        Text("Reposted  ${dateColonTime(t)}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(agoExact(t), color = Cyan, fontSize = 11.sp)
+    } else {
+        Text(stringResource(R.string.repost_time_not_found_yet_use), color = Muted, fontSize = 11.sp)
+    }
+}
+
+private fun dayLabel(sec: Long): String = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(sec * 1000))
+
+/** The date picker answers in UTC midnight; turn the picked day into this phone's start (or end) of that day. */
+private fun localDay(utcMillis: Long, endOfDay: Boolean): Long {
+    val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcMillis }
+    val local = Calendar.getInstance().apply {
+        clear()
+        set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH),
+            if (endOfDay) 23 else 0, if (endOfDay) 59 else 0, if (endOfDay) 59 else 0)
+    }
+    return local.timeInMillis / 1000
+}
+
+private fun countsLine(item: InstagramParser.StoryItem): String = listOfNotNull(
+    item.likes?.let { "♥ ${formatCount(it)}" },
+    item.comments?.let { "💬 ${formatCount(it)}" },
+    item.plays?.let { "▶ ${formatCount(it)}" },
+    item.durationSec?.let { "${it.roundToInt()} s" }
+).joinToString("   ")
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RepostFilters(uiState: VideoFeedUiState, viewModel: VideoFeedViewModel) {
+    var picking by remember { mutableStateOf<Int?>(null) }
+    Text(stringResource(R.string.reposts_between_two_dates), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    Spacer(modifier = Modifier.height(6.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Pill(text = uiState.repostFrom?.let { "From ${dayLabel(it)}" } ?: "From date", highlighted = uiState.repostFrom != null, onClick = { picking = 1 })
+        Pill(text = uiState.repostTo?.let { "To ${dayLabel(it)}" } ?: "To date", highlighted = uiState.repostTo != null, onClick = { picking = 2 })
+        if (uiState.repostFrom != null || uiState.repostTo != null) {
+            Pill(text = "Clear", onClick = { viewModel.setRepostRange(null, null) })
+        }
+    }
+    picking?.let { which ->
+        val state = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { picking = null },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { ms ->
+                        val sec = localDay(ms, endOfDay = which == 2)
+                        viewModel.setRepostRange(
+                            if (which == 1) sec else uiState.repostFrom,
+                            if (which == 2) sec else uiState.repostTo
+                        )
+                    }
+                    picking = null
+                }) { Text(stringResource(R.string.ok)) }
+            },
+            dismissButton = { TextButton(onClick = { picking = null }) { Text(stringResource(R.string.cancel_2)) } }
+        ) { DatePicker(state = state) }
+    }
+}
+
+@Composable
+private fun RepostCard(
+    item: InstagramParser.StoryItem,
+    download: StoryItemDownload?,
+    onOpen: () -> Unit,
+    onSave: () -> Unit
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Color(0x14FFFFFF))
+            .border(1.dp, GlassBorder, shape)
+            .padding(8.dp)
+    ) {
+        Box(
+            modifier = Modifier.width(96.dp).height(150.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1E293B)).clickable(onClick = onOpen)
+        ) {
+            AsyncImage(item.thumbnailUrl ?: item.mediaUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            if (item.isVideo) {
+                Icon(AppIcons.PlayArrow, "Video", tint = Color.White,
+                    modifier = Modifier.align(Alignment.Center).size(32.dp).background(Color(0x66000000), CircleShape))
+            }
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "@${item.author ?: "unknown"}" + (item.authorName?.let { "  ·  $it" } ?: ""),
+                color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            val originalCaption = item.caption?.trim()?.takeIf { it.isNotEmpty() }
+            if (item.repostNote.isNullOrBlank() && originalCaption != null) {
+                // No note from the reposter: show a short piece of the reel's own caption instead (clearly labelled)
+                Text(originalCaption, color = Color.White, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.original_caption), color = Muted, fontSize = 11.sp)
+            } else {
+                RepostNoteText(item, maxLines = 3)
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            RepostTimeText(item)
+            val counts = countsLine(item)
+            if (counts.isNotBlank()) Text(counts, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill(text = "Watch", icon = AppIcons.PlayArrow, onClick = onOpen)
+                Pill(
+                    text = when (download) {
+                        is StoryItemDownload.Done -> "Saved"
+                        is StoryItemDownload.Downloading -> "Saving…"
+                        else -> "Save"
+                    },
+                    icon = if (download is StoryItemDownload.Done) AppIcons.CheckCircle else AppIcons.Download,
+                    highlighted = download is StoryItemDownload.Done,
+                    onClick = onSave
+                )
+            }
+        }
+    }
+}
+
+/** One saved person in the tray: their photo in a story ring, with the name underneath. */
+@Composable
+private fun PersonStory(person: SavedPerson, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .width(76.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 2.dp)
+    ) {
+        val unseen = person.hasUnseenStory
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = "@" + person.username + if (unseen) ", has a new story" else ""
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            // A glowing ring means there is a story you haven't watched; a faint one means nothing new
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .border(
+                        if (unseen) 3.dp else 1.5.dp,
+                        if (unseen) Brush.sweepGradient(listOf(Orange, Pink, Violet, Pink, Orange)) else SolidColor(Color(0x55FFFFFF)),
+                        CircleShape
+                    )
+            )
+            Avatar(person.picUrl, 62.dp, initial = person.username, modifier = Modifier.border(3.dp, Slate950, CircleShape))
+            if (person.alerts) {
+                Icon(
+                    AppIcons.Notifications, contentDescription = "Alerts on", tint = Slate950,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(22.dp)
+                        .background(Cyan, CircleShape)
+                        .border(2.dp, Slate950, CircleShape)
+                        .padding(3.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(5.dp))
+        Text(
+            person.username, color = Color(0xFFE2E8F0), fontSize = 12.sp, fontWeight = FontWeight.Medium,
+            maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun Pill(
+    text: String,
+    onClick: () -> Unit,
+    highlighted: Boolean = false,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null
+) {
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        modifier = Modifier
+            .height(36.dp)
+            .clip(shape)
+            .background(
+                if (highlighted) Brush.horizontalGradient(listOf(Violet, Color(0xFF6366F1)))
+                else Brush.horizontalGradient(listOf(Color(0x1AFFFFFF), Color(0x1AFFFFFF)))
+            )
+            .border(1.dp, if (highlighted) Color.Transparent else GlassBorder, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = if (highlighted) Color.White else Muted, modifier = Modifier.size(15.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+        Text(text, color = if (highlighted) Color.White else Color(0xFFE2E8F0), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+// ----------------------------------------------------------------------------------------------
+// Grid + viewer
+// ----------------------------------------------------------------------------------------------
+
+@Composable
+private fun MediaGrid(
+    items: List<InstagramParser.StoryItem>,
+    downloads: Map<String, StoryItemDownload>,
+    onOpen: (Int) -> Unit,
+    onSave: (InstagramParser.StoryItem) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(3).forEachIndexed { rowIndex, row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEachIndexed { col, item ->
+                    MediaTile(
+                        item = item,
+                        download = downloads[item.id],
+                        modifier = Modifier.weight(1f),
+                        onOpen = { onOpen(rowIndex * 3 + col) },
+                        onSave = { onSave(item) }
+                    )
+                }
+                repeat(3 - row.size) { Spacer(modifier = Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MediaTile(
+    item: InstagramParser.StoryItem,
+    download: StoryItemDownload?,
+    modifier: Modifier,
+    onOpen: () -> Unit,
+    onSave: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .aspectRatio(0.62f)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFF1E293B))
+            .clickable(onClick = onOpen)
+    ) {
+        AsyncImage(
+            model = item.thumbnailUrl ?: item.mediaUrl,
+            contentDescription = if (item.isVideo) "Open video" else "Open photo",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color(0xCC000000)))
+        )
+        if (item.isVideo) {
+            Icon(
+                AppIcons.PlayArrow, contentDescription = "Video", tint = Color.White,
+                modifier = Modifier.align(Alignment.Center).size(34.dp).background(Color(0x66000000), CircleShape)
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
+        ) {
+            if (item.authorPic != null || item.author != null) {
+                Avatar(item.authorPic, 20.dp, initial = item.author)
+                Spacer(modifier = Modifier.width(5.dp))
+            }
+            Text(
+                text = item.author?.let { "@$it" } ?: exactClock(item.takenAtSec).ifBlank { timeAgo(item.takenAtSec) },
+                color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+        }
+        IconButton(onClick = onSave, modifier = Modifier.align(Alignment.TopEnd).size(34.dp)) {
+            Icon(
+                imageVector = if (download is StoryItemDownload.Done) AppIcons.CheckCircle else AppIcons.Download,
+                contentDescription = "Save",
+                tint = if (download is StoryItemDownload.Done) Cyan else Color.White,
+                modifier = Modifier.size(18.dp).background(Color(0x66000000), CircleShape).padding(3.dp)
+            )
+        }
+    }
+}
+
+/** Watch stories/reposts full screen without saving anything. Saving is one optional tap. */
+@Composable
+private fun MediaViewerDialog(
+    kind: StoryKind,
+    startIndex: Int,
+    uiState: VideoFeedUiState,
+    viewModel: VideoFeedViewModel,
+    onClose: () -> Unit
+) {
+    val source = if (kind == StoryKind.STORIES) uiState.storyState else uiState.repostsState
+    val loaded = source as? StoryUiState.Loaded
+    InstaViewer(
+        ViewerHost(
+            title = if (kind == StoryKind.STORIES) "Stories" else "Reposts",
+            items = loaded?.items.orEmpty(),
+            startIndex = startIndex,
+            timed = kind == StoryKind.STORIES,
+            inStories = kind == StoryKind.STORIES,
+            reposts = kind == StoryKind.REPOSTS,
+            fallbackOwner = loaded?.profile?.username.orEmpty(),
+            fallbackOwnerPic = loaded?.profile?.picUrl,
+            onViewed = { item -> if (kind == StoryKind.STORIES) viewModel.markStoryViewed(loaded?.profile?.username.orEmpty(), item.id) },
+            saveStatus = { uiState.storyDownloads[it] },
+            onSave = { viewModel.saveMediaItem(it) },
+            onSaveAll = { if (kind == StoryKind.STORIES) viewModel.downloadAllStories() else viewModel.saveAllReposts() },
+            onOpenUser = { onClose(); viewModel.openPerson(it) },
+            onResolve = { viewModel.resolveRepostNow(it) },
+            onClose = onClose
+        )
+    )
+}
+
+@Composable
+internal fun ViewerVideo(
+    url: String,
+    /** False holds the video (press-and-hold on a story, or the details panel is open). */
+    playing: Boolean = true,
+    /** Stories play once and move on; posts and reels loop. */
+    loop: Boolean = true,
+    /** 0f..1f while playing, for a story's progress bar. */
+    onProgress: ((Float) -> Unit)? = null,
+    onEnded: (() -> Unit)? = null
+) {
+    val context = LocalContext.current
+    val player = remember(url) {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(url))
+            repeatMode = if (loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+            playWhenReady = true
+            prepare()
+        }
+    }
+    DisposableEffect(player) { onDispose { player.release() } }
+    LaunchedEffect(player, playing) { player.playWhenReady = playing }
+    val endedCallback by rememberUpdatedState(onEnded)
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_ENDED) endedCallback?.invoke()
+            }
+        }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
+    if (onProgress != null) {
+        val progressCallback by rememberUpdatedState(onProgress)
+        LaunchedEffect(player) {
+            while (true) {
+                val duration = player.duration
+                if (duration > 0) progressCallback((player.currentPosition.toFloat() / duration).coerceIn(0f, 1f))
+                kotlinx.coroutines.delay(40)
+            }
+        }
+    }
+    // Pause when the app leaves the screen (home, recents, another app); carry on when it comes back
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(player, lifecycleOwner) {
+        var resumeOnReturn = false
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
+                    if (player.playWhenReady) resumeOnReturn = true
+                    player.playWhenReady = false
+                    player.pause()
+                }
+                Lifecycle.Event.ON_RESUME -> if (resumeOnReturn) {
+                    resumeOnReturn = false
+                    player.playWhenReady = true
+                }
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    AndroidView(
+        factory = { ctx ->
+            (LayoutInflater.from(ctx).inflate(R.layout.reel_player_view, null, false) as PlayerView).apply { this.player = player }
+        },
+        update = { it.player = player },
+        onRelease = { it.player = null },
+        modifier = Modifier.fillMaxSize()
+    )
+}

@@ -1,0 +1,462 @@
+package io.github.yourfriendy.offscroll.ui.components
+
+import io.github.yourfriendy.offscroll.ui.theme.AppIcons
+import io.github.yourfriendy.offscroll.ui.theme.staggeredEntrance
+import io.github.yourfriendy.offscroll.ui.theme.bouncyClickable
+import io.github.yourfriendy.offscroll.ui.theme.Ds
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import io.github.yourfriendy.offscroll.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.yourfriendy.offscroll.data.model.LocalVideo
+import io.github.yourfriendy.offscroll.ui.model.FeedFilter
+import io.github.yourfriendy.offscroll.ui.model.SortOption
+import io.github.yourfriendy.offscroll.ui.model.VideoDisplayMode
+import io.github.yourfriendy.offscroll.ui.theme.GlassBackground
+import io.github.yourfriendy.offscroll.ui.theme.GlassBorder
+import io.github.yourfriendy.offscroll.ui.theme.GlassBorderSubtle
+import io.github.yourfriendy.offscroll.ui.theme.Slate950
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun AllFeaturesSheet(
+    currentVideo: LocalVideo?,
+    displayMode: VideoDisplayMode,
+    playbackSpeed: Float,
+    isMuted: Boolean,
+    isLoopMode: Boolean,
+    isShuffleMode: Boolean,
+    isGridView: Boolean,
+    selectedSort: SortOption,
+    currentFilter: FeedFilter,
+    folders: List<String>,
+    onSelectDisplayMode: (VideoDisplayMode) -> Unit,
+    onSelectSpeed: (Float) -> Unit,
+    onToggleMute: () -> Unit,
+    onToggleLoopMode: () -> Unit,
+    onToggleShuffle: () -> Unit,
+    onToggleGridView: () -> Unit,
+    onSelectSort: (SortOption) -> Unit,
+    onSelectFilter: (FeedFilter) -> Unit,
+    onEnterPiP: () -> Unit,
+    onRefreshLibrary: () -> Unit,
+    onOpenInfo: (LocalVideo) -> Unit,
+    onAddToPlaylist: (LocalVideo) -> Unit,
+    onClearHistory: () -> Unit,
+    onDismiss: () -> Unit,
+    onOpenSettings: () -> Unit = {},
+    onShowTour: () -> Unit = {},
+    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+) {
+    val speeds = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+    val displayModes = listOf(VideoDisplayMode.CROP, VideoDisplayMode.FIT, VideoDisplayMode.STRETCH)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Slate950,
+        contentColor = Color.White,
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(vertical = 10.dp)
+                    .width(42.dp)
+                    .height(4.dp)
+                    .background(Color(0x66FFFFFF), CircleShape)
+            )
+        },
+        modifier = Modifier.testTag("all_features_sheet")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .sheetGlow()
+                .padding(horizontal = 20.dp, vertical = 6.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            SheetHeader(
+                title = stringResource(R.string.all_features_controls),
+                subtitle = stringResource(R.string.everything_in_one_place_settings_saved),
+                onClose = onDismiss,
+                closeTag = "close_features_sheet_button"
+            )
+
+            SheetGap(20)
+
+            // Highlighted action: floating window (picture in picture)
+            SheetActionCard(
+                icon = AppIcons.PictureInPictureAlt,
+                title = stringResource(R.string.system_pop_up_player),
+                subtitle = stringResource(R.string.float_video_on_home_screen_over),
+                tint = Ds.Palette.Violet,
+                hero = true,
+                onClick = { onDismiss(); onEnterPiP() },
+                modifier = Modifier.testTag("feature_enter_pip_button")
+            )
+
+            SheetGap(24)
+            // Quick Toggle Row: Grid View, Mute, Loop, Shuffle
+            SectionHeader(AppIcons.Tune, stringResource(R.string.quick_toggles), Color(0xFF38BDF8))
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FeatureToggleButton(
+                    icon = if (isGridView) AppIcons.ViewStream else AppIcons.GridView,
+                    title = if (isGridView) "Reels" else "Grid",
+                    isActive = isGridView,
+                    activeColor = Color(0xFF38BDF8),
+                    onClick = onToggleGridView,
+                    modifier = Modifier.weight(1f)
+                )
+
+                FeatureToggleButton(
+                    icon = if (isMuted) AppIcons.VolumeMute else AppIcons.VolumeUp,
+                    title = if (isMuted) "Muted" else "Sound On",
+                    isActive = isMuted,
+                    activeColor = Color(0xFFF43F5E),
+                    onClick = onToggleMute,
+                    modifier = Modifier.weight(1f)
+                )
+
+                FeatureToggleButton(
+                    icon = AppIcons.Loop,
+                    title = if (isLoopMode) "Loop On" else "Loop Off",
+                    isActive = isLoopMode,
+                    activeColor = Color(0xFF10B981),
+                    onClick = onToggleLoopMode,
+                    modifier = Modifier.weight(1f)
+                )
+
+                FeatureToggleButton(
+                    icon = AppIcons.Shuffle,
+                    title = if (isShuffleMode) "Shuffle" else "In Order",
+                    isActive = isShuffleMode,
+                    activeColor = Color(0xFFA855F7),
+                    onClick = onToggleShuffle,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            SheetGap(24)
+
+            // Playback Speed
+            SectionHeader(AppIcons.Speed, stringResource(R.string.playback_speed), Color(0xFFA78BFA))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                speeds.forEach { speed ->
+                    ChoiceChip(
+                        label = "${speed}x",
+                        selected = kotlin.math.abs(playbackSpeed - speed) < 0.01f,
+                        tint = Ds.Palette.Violet,
+                        onClick = { onSelectSpeed(speed) },
+                        modifier = Modifier.weight(1f),
+                        hPad = 2
+                    )
+                }
+            }
+
+            SheetGap(24)
+
+            // Aspect Ratio / Display Mode
+            SectionHeader(AppIcons.AspectRatio, stringResource(R.string.screen_fit_aspect_ratio), Color(0xFF38BDF8))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                displayModes.forEach { mode ->
+                    ChoiceChip(
+                        label = mode.label,
+                        selected = displayMode == mode,
+                        tint = Color(0xFF0EA5E9),
+                        onClick = { onSelectDisplayMode(mode) },
+                        modifier = Modifier.weight(1f),
+                        hPad = 4
+                    )
+                }
+            }
+
+            SheetGap(24)
+
+            // Sort Videos
+            SectionHeader(AppIcons.Sort, stringResource(R.string.sort_feed), Color(0xFFF59E0B))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SortOption.values().forEach { sort ->
+                    ChoiceChip(
+                        label = sort.displayName,
+                        selected = selectedSort == sort && !isShuffleMode,
+                        tint = Color(0xFFF59E0B),
+                        onClick = { onSelectSort(sort) },
+                        corner = 12
+                    )
+                }
+            }
+
+            SheetGap(24)
+            HorizontalDivider(color = GlassBorderSubtle)
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Current Video Actions (if available)
+            if (currentVideo != null) {
+                SectionHeader(AppIcons.PlayCircle, stringResource(R.string.current_video_actions), Ds.Palette.PinkSoft)
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    FeatureActionButton(
+                        icon = AppIcons.PlaylistAdd,
+                        title = "Add to playlist",
+                        subtitle = "Keep it with others to watch later",
+                        tint = Ds.Palette.PinkSoft,
+                        onClick = {
+                            onDismiss()
+                            onAddToPlaylist(currentVideo)
+                        },
+                        modifier = Modifier.weight(1f).fillMaxHeight().staggeredEntrance(0)
+                    )
+
+                    FeatureActionButton(
+                        icon = AppIcons.Info,
+                        title = "Details and info",
+                        subtitle = "Size, length and location",
+                        tint = Ds.Palette.VioletSoft,
+                        onClick = {
+                            onDismiss()
+                            onOpenInfo(currentVideo)
+                        },
+                        modifier = Modifier.weight(1f).fillMaxHeight().staggeredEntrance(1)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            // Library Utilities
+            SectionHeader(AppIcons.Folder, stringResource(R.string.library_utilities), Ds.Palette.Cyan)
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // 2 x 2: two cards per row, equal heights, room for a name and a one-line explanation each
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    FeatureActionButton(
+                        icon = AppIcons.Refresh,
+                        title = "Rescan library",
+                        subtitle = "Find new videos on this phone",
+                        tint = Color(0xFFC084FC),
+                        onClick = {
+                            onRefreshLibrary()
+                            onDismiss()
+                        },
+                        modifier = Modifier.weight(1f).fillMaxHeight().staggeredEntrance(2)
+                    )
+                    FeatureActionButton(
+                        icon = AppIcons.Delete,
+                        title = "Clear history",
+                        subtitle = "Forget what you watched",
+                        tint = Color(0xFFFB7185),
+                        onClick = {
+                            onClearHistory()
+                            onDismiss()
+                        },
+                        modifier = Modifier.weight(1f).fillMaxHeight().staggeredEntrance(3)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    FeatureActionButton(
+                        icon = AppIcons.Settings,
+                        title = "Settings",
+                        subtitle = "Look, alerts and more",
+                        tint = Ds.Palette.Cyan,
+                        onClick = {
+                            onOpenSettings()
+                            onDismiss()
+                        },
+                        modifier = Modifier.weight(1f).fillMaxHeight().staggeredEntrance(4)
+                    )
+                    FeatureActionButton(
+                        icon = AppIcons.Swipe,
+                        title = "Quick tour",
+                        subtitle = "Learn the gestures",
+                        tint = Ds.Palette.Orange,
+                        onClick = {
+                            onShowTour()
+                            onDismiss()
+                        },
+                        modifier = Modifier.weight(1f).fillMaxHeight().staggeredEntrance(5)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(30.dp))
+        }
+    }
+}
+
+/** One header style for every group in the sheet: a tinted icon and a bold title, so the groups read as equals. */
+@Composable
+private fun SectionHeader(icon: ImageVector, title: String, tint: Color) {
+    SheetSection(icon, title, tint)
+}
+
+@Composable
+private fun FeatureToggleButton(
+    icon: ImageVector,
+    title: String,
+    isActive: Boolean,
+    activeColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(16.dp)
+    val border by androidx.compose.animation.animateColorAsState(if (isActive) activeColor else Color(0x24FFFFFF), androidx.compose.animation.core.tween(220), label = "toggle_border")
+    val fillA by androidx.compose.animation.animateColorAsState(if (isActive) activeColor.copy(alpha = 0.34f) else Color(0x14FFFFFF), androidx.compose.animation.core.tween(220), label = "toggle_fill_a")
+    val fillB by androidx.compose.animation.animateColorAsState(if (isActive) activeColor.copy(alpha = 0.10f) else Color(0x0AFFFFFF), androidx.compose.animation.core.tween(220), label = "toggle_fill_b")
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(fillA, fillB)))
+            .border(1.dp, border, shape)
+            .bouncyClickable(pressedScale = 0.94f, onClick = onClick)
+            .padding(vertical = 14.dp, horizontal = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(if (isActive) activeColor.copy(alpha = 0.28f) else Color(0x14FFFFFF)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (isActive) activeColor else Ds.Palette.SoftText,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Text(
+                text = title,
+                fontSize = Ds.Type.Caption,
+                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                color = if (isActive) Color.White else Ds.Palette.Muted,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun FeatureActionButton(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    tint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(Ds.Radius.Xl)
+    Column(
+        modifier = modifier
+            .heightIn(min = 108.dp)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(tint.copy(alpha = 0.18f), tint.copy(alpha = 0.04f))))
+            .border(1.dp, tint.copy(alpha = 0.38f), shape)
+            .bouncyClickable(pressedScale = 0.96f, onClick = onClick)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            modifier = Modifier.size(40.dp).clip(CircleShape).background(tint.copy(alpha = 0.20f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                color = Color(0xFF94A3B8),
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}

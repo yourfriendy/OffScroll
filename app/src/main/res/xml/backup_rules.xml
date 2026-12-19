@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older auto-backup. The WebView folder holds the Instagram sign-in session, never back it up. -->
+<full-backup-content>
+    <exclude domain="root" path="app_webview" />
+    <exclude domain="file" path="datastore" />
+</full-backup-content>
